@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek untung paket</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0c0d0e,#f1f2f3);--mut:light-dark(#54585e,#a5aab1);--line:light-dark(#c3c6cb,#34373c);--field:light-dark(#fff,#1f2124);--bar:light-dark(#0c0d0e,#f1f2f3);--cut:light-dark(#8d9299,#6d727a);--hot:#ff4f00;--hott:light-dark(#b93800,#ff7a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:20px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+.mut{color:var(--mut);font-size:14px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;border:1px solid var(--line);background:none;border-radius:6px;padding:0 16px}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:28px max(16px,4vw) 120px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+nav{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:22px}
+nav button{border:0;border-radius:0;padding:0;border-bottom:3px solid transparent;color:var(--mut);font-weight:500}
+nav button[aria-current=page]{border-color:var(--hot);color:var(--ink);font-weight:600}
+[hidden]{display:none!important}
+</style>
+<nav aria-label="Halaman"><button data-view="calc" aria-current="page">Hitung paket</button><button data-view="book">Form booking<span id="cnt"></span></button></nav>
+<div id="calc">
+<style>
+header{display:grid;gap:12px;margin-bottom:24px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.cols{display:grid;gap:36px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:start}.res{position:sticky;top:24px}}
+.big{font-size:clamp(44px,12vw,76px);line-height:1;font-weight:500;letter-spacing:-.045em;color:var(--hott);margin:4px 0 6px}
+.fall{margin:22px 0;border-top:1px solid var(--ink)}
+.r{padding:9px 0 10px;border-bottom:1px solid var(--line)}
+.r div:first-child{display:flex;justify-content:space-between;gap:12px}
+.r.sum{font-weight:600}
+.t{height:14px;margin-top:5px;position:relative}
+.t i{position:absolute;top:0;bottom:0;background:var(--cut);transition:left .25s,width .25s}
+.sum .t i{background:var(--bar)}.end .t i{background:var(--hot)}
+.price{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.price b{display:block;font-size:clamp(20px,5.6vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.2}
+.warn{color:var(--hott);font-weight:500;margin-top:12px}.warn:empty{display:none}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#put,.send{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;width:100%;min-height:50px}#put{margin-top:22px}
+#puts{margin-top:8px}#packs:not(:empty){margin-top:18px}
+.pk{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.pk>div:first-child{flex:1 1 180px}.pk b{font-weight:600;overflow-wrap:anywhere}.pk button{padding:0 12px;font-size:14px}
+</style>
+<header>
+<h1>Paketmu untung berapa?</h1>
+<p>Tulis semua pengeluaran paketmu, untungnya langsung kelihatan. Bingung mulai dari mana? Lihat contohnya.</p>
+<p class="mut">Versi coba: isian hilang kalau halaman ditutup atau dimuat ulang.</p>
+<div class="seg" id="seg" role="group" aria-label="Mulai dari contoh"></div>
+</header>
+<div class="cols">
+<section class="res" aria-label="Hasil">
+<p>Untung paket ini</p>
+<div class="big" id="big"></div>
+<p class="mut" id="say"></p>
+<p class="warn" id="warn" role="status"></p>
+<div class="fall" id="fall"></div>
+<div class="price">
+<div><span>Harga minimal</span><b id="pmin"></b><span class="mut">Di bawah ini kamu rugi</span></div>
+<div><span>Harga saran</span><b id="psug"></b><span class="mut" id="psay"></span></div>
+</div>
+<button id="put"></button><p class="mut" id="puts" role="status"></p>
+<div id="packs"></div>
+<div class="act"><button id="copy">Salin hasil</button><button id="wipe">Kosongkan angka</button></div>
+</section>
+<style>
+form section{padding:22px 0;border-top:1px solid var(--ink);display:grid;gap:12px}
+form section>p{margin-top:-8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:14px}
+.f{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:0 12px;color:var(--mut)}
+.f:focus-within{border-color:var(--ink)}
+.f input{flex:1;width:100%;border:0;background:none;height:46px;font-size:16px;color:var(--ink);outline:0;padding:0 6px}
+.item{display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.item .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.item .top button{padding:0 12px;font-size:14px}
+.item.flat .f{max-width:none}
+.add{justify-self:start}
+.pts{display:grid;gap:8px;margin-bottom:12px}
+.ln .tot{display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);padding:0 8px;font-size:16px;color:var(--ink)}.tot b{font-weight:500}.tot span{font-size:13px;color:var(--mut);text-decoration:underline;line-height:1.1;text-align:right}
+.intro .seg{grid-template-columns:1fr 1fr;margin:12px 0}
+.intro{padding:22px 0 14px;border-top:1px solid var(--ink)}
+form .g{gap:8px;padding:14px 0 18px}
+.gh{display:flex;align-items:center;gap:12px}
+.gh input{flex:1;width:100%;height:44px;border:0;border-bottom:1px dashed var(--cut);background:none;font-size:18px;font-weight:600;padding:0;border-radius:0}
+.gh b{font-weight:600}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 160px 32px;gap:6px}
+.ln small{grid-column:1/-1;color:var(--mut);font-size:14px;margin-top:-2px}
+.ln select{font:inherit;color:inherit;height:46px;border:0;border-right:1px solid var(--line);background:var(--field);padding:0;width:44px;border-radius:0;flex:none}
+.ask{display:grid;gap:10px;padding-bottom:24px}.ask:empty{display:none}.ask .gb button{font-size:15px;padding:0 12px}
+.ln .f{padding:0 4px 0 8px}.ln .f input{padding:0 4px}
+.ln button{padding:0;font-size:20px;border:0;color:var(--mut)}
+.gb{display:flex;flex-wrap:wrap;gap:8px}.q{border:0;color:var(--mut);font-size:14px}
+.wide{width:100%;border-color:var(--ink);font-weight:600;margin-bottom:24px}
+details{border-top:1px solid var(--ink)}summary{padding:16px 0;font-weight:600;cursor:pointer}
+#mini{position:fixed;inset:auto 0 0;background:var(--ink);color:var(--bg);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+#mini b{font-size:20px;font-weight:600}
+@media(min-width:900px){#mini{display:none}}
+</style>
+<form id="form" autocomplete="off"></form>
+</div>
+</div>
+<div id="book" hidden>
+<style>
+.bh{display:grid;gap:10px;margin-bottom:26px}
+.phone{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:22px 18px;display:grid;gap:16px}
+.phone .f{background:var(--bg)}.phone h2{font-size:24px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-size:14px;padding:0 0 6px}
+.opt{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 8px;align-items:start;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:16px;cursor:pointer}
+.opt input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--hot)}.opt:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt b{font-weight:600;display:block;overflow-wrap:anywhere}.opt .mut{display:block}
+.empty{border:1px dashed var(--cut);border-radius:8px;padding:18px;display:grid;gap:12px}
+.bk{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:2px;overflow-wrap:anywhere}
+.bk div{display:flex;justify-content:space-between;gap:12px}.bk .hot{color:var(--hott);font-weight:600}
+.tots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}.tots b{display:block;font-size:clamp(20px,5.6vw,28px);font-weight:500;letter-spacing:-.02em}
+</style>
+<div class="bh"><h1>Form booking dari paketmu</h1><p>Paket yang sudah kamu hitung langsung muncul sebagai pilihan. Coba isi seolah-olah kamu kliennya.</p><p class="mut">Ini simulasi. Tidak ada yang dikirim atau disimpan, jadi pakai nama karangan saja.</p></div>
+<div class="cols">
+<section aria-label="Tampilan klien"><p class="mut" style="margin-bottom:8px">Yang dilihat klien. Modal dan untungmu tidak ikut tampil.</p><form class="phone" id="bform" autocomplete="off" novalidate></form></section>
+<section aria-label="Tampilan vendor"><h2>Booking masuk</h2><p class="mut">Yang dilihat kamu sebagai vendor.</p><div id="inbox"></div></section>
+</div></div>
+</main>
+<div id="mini"><span>Untung</span><b id="minib"></b></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const NAMES={own:'Punyaku',fv:'Contoh foto + video',mua:'Contoh MUA'};
+const X={hours:'',rate:'',jobs:'',mat:[],tools:[],month:[]};
+const PRE={
+fv:{name:'Paket wedding foto + video',desc:'Foto dan video seharian, album, flashdisk',price:7500000,target:30,...X,g:[
+ ['Tim foto',[['Fotografer utama',800000],['Fotografer kedua',500000]]],
+ ['Tim video',[['Videografer',800000],['Editor video',700000]]],
+ ['Cetak dan barang',[['Album',800000],['Flashdisk dan box',150000]]],
+ ['Operasional',[['Transport',200000],['Makan tim',150000]]],
+ ['Komisi',[['Komisi admin',10,'p']]]]},
+mua:{name:'Paket makeup akad + resepsi',desc:'Makeup akad dan resepsi, hairdo atau hijab, baju akad',price:4500000,target:30,...X,g:[
+ ['Tim',[['Asisten makeup',300000],['Penata rambut atau hijab',400000]]],
+ ['Bahan',[['Bahan makeup',150000],['Bulu mata dan sekali pakai',75000],['Melati',250000]]],
+ ['Sewa',[['Baju akad',500000],['Aksesoris',200000]]],
+ ['Operasional',[['Transport',150000],['Makan tim',75000]]],
+ ['Komisi',[['Komisi admin',10,'p']]]]},
+own:{name:'',desc:'',price:'',target:30,...X,g:[['Tim',[['','']]],['Transport',[['','']]],['',[['','']]]]}
+};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let S={v:2,mode:'s',kind:'own',open:false,d:copy(PRE)},undo=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rp=n=>(Math.round(n)<0?'-':'')+'Rp'+Math.round(Math.abs(n)).toLocaleString('id-ID');
+const show=n=>n===''?'':Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
+const D=()=>S.d[S.kind];
+const v=x=>Number(x)||0,add=a=>a.reduce((s,x)=>s+x,0);
+// Baris biaya: [nama, angka, 'p' kalau persen dari harga jual]
+const amt=(r,price)=>r[2]==='p'?price*v(r[1])/100:v(r[1]);
+const gsum=(g,price)=>add(g[1].map(r=>amt(r,price)));
+const ASK=[['Transport',/transport|bensin|ongkir|perjalanan/i],['Komisi admin',/komisi|fee admin/i,'p'],['Makan tim',/makan|meal|jajan|konsumsi/i],['Editor',/edit/i],['Parkir dan penginapan',/parkir|inap|hotel/i],['Penyimpanan file',/simpan|disk|ssd|drive|cloud|memori/i],['Iklan',/iklan|ads|promo/i]];
+const ASKM=[ASK[0],ASK[1],ASK[2],['Asisten',/asisten|assist/i],['Bahan sekali pakai',/bulu|kapas|sekali pakai|sponge/i],ASK[4],['Cuci baju dan alat',/cuci|laundry/i],ASK[6]];
+const asks=()=>{const d=D(),n=[...d.g.flatMap(g=>[g[0],...g[1].map(r=>r[0])]),...d.mat.map(r=>r[0]),...d.month.map(r=>r[0])].join('\n');return(S.kind==='mua'?ASKM:ASK).filter(a=>!a[1].test(n))};
+const gname=(g,i)=>g[0].trim()||(g[1].length===1&&g[1][0][0].trim())||`Biaya ${i+1}`;
+function calc(d){
+  const groups=d.g.map((g,i)=>[gname(g,i),gsum(g,v(d.price))]),pc=add(d.g.flatMap(g=>g[1].filter(r=>r[2]==='p').map(r=>v(r[1])))),modal=add(groups.map(g=>g[1])),j=v(d.jobs);
+  const extra=[
+    ['Bahan stok',add(d.mat.map(r=>v(r[2])?v(r[1])/v(r[2]):0))],
+    ['Kerja sendiri',v(d.hours)*v(d.rate)],
+    ['Alat menyusut',j?add(d.tools.map(r=>v(r[2])?v(r[1])/(v(r[2])*12*j):0)):0],
+    ['Biaya bulanan',j?add(d.month.map(r=>v(r[1])))/j:0]].filter(e=>e[1]);
+  const total=modal+add(extra.map(e=>e[1])),price=v(d.price),miss=[];
+  if(!price)miss.push('harga paket');
+  if(d.mat.some(r=>v(r[1])&&!v(r[2])))miss.push('bahan cukup untuk berapa klien');
+  if(!!v(d.hours)!==!!v(d.rate))miss.push(v(d.hours)?'upah per jam':'total jam kerja');
+  if(!j&&(d.tools.some(r=>v(r[1]))||d.month.some(r=>v(r[1]))))miss.push('job per bulan');
+  if(d.tools.some(r=>v(r[1])&&!v(r[2])))miss.push('umur alat');
+  const t=Math.min(v(d.target),90);
+  return{groups,modal,extra,total,price,gross:price-modal,net:price-total,miss,t,...(()=>{const fix=total-price*pc/100,up=(x,k)=>x>0?Math.ceil(Math.round(fix*100/x)/k)*k:null;return{min:up(100-pc,1e3),sug:up(100-pc-t,5e4)}})()};
+}
+const F=(id,label,val,pre,suf)=>`<label for="${id}">${label}<span class="f">${pre||''}<input id="${id}" data-p="${id}" inputmode="numeric" value="${show(val)}">${suf||''}</span></label>`;
+function list(key,rows,cols,addTxt){
+  return rows.map((r,i)=>`<div class="item"><div class="top"><span class="f"><input id="${key}-${i}-0" data-p="${key}-${i}-0" data-text aria-label="Nama" placeholder="Nama" value="${esc(r[0])}"></span><button type="button" data-del="${key}-${i}">Hapus</button></div><div class="two">${cols.map((c,k)=>F(`${key}-${i}-${k+1}`,c[0],r[k+1],c[1],c[2])).join('')}</div></div>`).join('')+`<button type="button" class="add" data-add="${key}">${addTxt}</button>`;
+}
+const money=(r,i,k)=>`<span class="f"><select id="g-${i}-${k}-u" data-u="${i}-${k}" aria-label="Hitung dengan rupiah atau persen"><option value="r">Rp</option><option value="p"${r[2]==='p'?' selected':''}>%</option></select><input id="g-${i}-${k}-1" data-g="${i}" data-r="${k}" data-c="1"${r[2]==='p'?' data-pc':''} inputmode="${r[2]==='p'?'decimal':'numeric'}" aria-label="Biaya" placeholder="0" value="${show(r[1])}"></span>`;
+const hint=(r,i,k)=>r[2]==='p'?`<small id="gp-${i}-${k}"></small>`:'';
+// Mode sederhana: satu kelompok = satu baris. Kelompok yang punya rincian tampil sebagai total.
+const point=(g,i)=>`<div class="ln"><span class="f"><input id="g-${i}" data-g="${i}" data-text aria-label="Nama biaya" placeholder="Nama biaya" value="${esc(g[0]||(g[1].length===1?g[1][0][0]:''))}"></span>${g[1].length>1?`<button type="button" class="tot" data-det="${i}"><b id="gs-${i}"></b><span>${g[1].length} rincian</span></button>`:money(g[1][0],i,0)}<button type="button" data-dg="${i}" aria-label="Hapus ${esc(gname(g,i))}">×</button>${g[1].length===1?hint(g[1][0],i,0):''}</div>`;
+const group=(g,i)=>`<section class="g"><div class="gh"><input id="g-${i}" data-g="${i}" data-text aria-label="Nama kelompok" placeholder="Nama kelompok" value="${esc(g[0])}"><b id="gs-${i}"></b></div>
+${g[1].map((r,k)=>`<div class="ln"><span class="f"><input id="g-${i}-${k}-0" data-g="${i}" data-r="${k}" data-c="0" data-text aria-label="Nama biaya atau tugas" placeholder="Tugas atau biaya" value="${esc(r[0])}"></span>${money(r,i,k)}<button type="button" data-dr="${i}-${k}" aria-label="Hapus ${esc(r[0]||'baris')}">×</button>${hint(r,i,k)}</div>`).join('')}
+<div class="gb"><button type="button" data-ar="${i}">Tambah baris</button><button type="button" class="q" data-dg="${i}">Hapus kelompok</button></div></section>`;
+function form(){
+  const d=D(),simple=S.mode!=='d';
+  if(simple)d.g.forEach(g=>{if(!g[1].length)g[1].push(['',''])});
+  $('seg').innerHTML=Object.keys(NAMES).map(k=>`<button type="button" data-kind="${k}" aria-pressed="${k===S.kind}">${NAMES[k]}</button>`).join('');
+  $('form').innerHTML=`
+<section><h2>Paketnya</h2><label for="name">Nama paket<span class="f"><input id="name" data-p="name" data-text placeholder="Misalnya Paket Gold" value="${esc(d.name)}"></span></label><label for="desc">Yang didapat klien (tampil di form booking)<span class="f"><input id="desc" data-p="desc" data-text placeholder="Misalnya 2 fotografer, album, cetak 16R" value="${esc(d.desc)}"></span></label><div class="two">${F('price','Harga jual',d.price,'Rp')}${F('target','Target untung',d.target,'','%')}</div></section>
+<div class="intro"><h2>Pengeluarannya apa saja?</h2><div class="seg" role="group" aria-label="Cara mencatat"><button type="button" data-mode="s" aria-pressed="${simple}">Sederhana</button><button type="button" data-mode="d" aria-pressed="${!simple}">Detail</button></div><p class="mut">${simple?'Tulis poin besarnya saja, satu baris satu biaya.':'Rinci per tugas dan per orang, dikelompokkan sesukamu.'} Pilih Rp atau %. Persen dihitung dari harga jual, cocok untuk komisi.</p></div>
+${simple?`<div class="pts">${d.g.map(point).join('')}</div><button type="button" id="ag" class="wide">Tambah biaya</button>${calc(d).extra.length?'<p class="mut">Biaya tambahan yang kamu isi di mode Detail tetap ikut dihitung.</p>':''}`:`${d.g.map(group).join('')}
+<button type="button" id="ag" class="wide">Tambah kelompok biaya</button>
+<div class="ask" id="ask"></div>
+<details id="more"${S.open?' open':''}><summary>Hitung lebih teliti (boleh dilewati)</summary>
+<section><h2>Upah kerjamu sendiri</h2><p class="mut">Ketemu klien, hari H, sampai edit. Lewati kalau sudah kamu tulis di atas.</p><div class="two">${F('hours','Total jam',d.hours,'','jam')}${F('rate','Upah per jam',d.rate,'Rp')}</div></section>
+<section><h2>Bahan yang dipakai banyak klien</h2><p class="mut">Foundation Rp600.000 cukup untuk 40 klien, jadi Rp15.000 per klien.</p>${list('mat',d.mat,[['Harga beli','Rp'],['Cukup untuk','','klien']],'Tambah bahan')}</section>
+<section><h2>Alat dan biaya bulanan</h2><p class="mut">Dibagi rata ke semua job. Pakai rata-rata job setahun, jangan bulan paling ramai.</p>${F('jobs','Job per bulan',d.jobs,'','job')}${list('tools',d.tools,[['Harga beli','Rp'],['Dipakai sampai','','tahun']],'Tambah alat')}${list('month',d.month,[['Per bulan','Rp']],'Tambah biaya bulanan')}</section>
+</details>`}`;
+  putUI();
+  $('more')?.addEventListener('toggle',()=>{S.open=$('more').open});
+  out();
+}
+function out(){
+  const d=D(),c=calc(d),pct=c.price?Math.round(c.net/c.price*100):0;
+  $('big').textContent=$('minib').textContent=c.price?rp(c.net):'Rp0';
+  $('say').textContent=!c.price?'Isi harga jual untuk melihat hasil.':c.net<0?'Paket ini rugi. Biayanya lebih besar dari harga jual.':`${pct}% dari harga jual, setelah ${rp(c.total)} pengeluaran.`;
+  $('warn').textContent=c.miss.length?`Belum lengkap: isi ${c.miss.join(', ')}.`:'';
+  d.g.forEach((g,i)=>{const e=$('gs-'+i);if(e)e.textContent=rp(gsum(g,c.price));g[1].forEach((r,k)=>{const h=$(`gp-${i}-${k}`);if(h)h.textContent=`${show(r[1]||0)}% dari harga jual = ${rp(amt(r,c.price))}`})});
+  const q=asks();if($('ask'))$('ask').innerHTML=q.length?`<h2>Sudah dihitung belum?</h2><p class="mut">Biaya yang sering lupa. Ketuk untuk menambahkan, abaikan kalau memang tidak ada.</p><div class="gb">${q.map(a=>`<button type="button" data-ask="${a[0]}">${a[0]}</button>`).join('')}</div>`:'';
+  const rows=[['Harga jual',c.price,'sum'],...c.groups.filter(g=>g[1]).map(g=>[g[0],-g[1]])];
+  if(c.extra.length)rows.push(['Untung sebelum biaya lain',c.gross,'sum'],...c.extra.map(e=>[e[0],-e[1]]));
+  rows.push(['Untung',c.net,'sum end']);
+  const lo=Math.min(0,c.net),hi=Math.max(c.price,1),W=hi-lo;let at=c.price;
+  $('fall').innerHTML=rows.map(([l,n,k])=>{
+    let a,b;if(k){a=Math.min(0,n);b=Math.max(0,n);at=n}else{b=at;a=at+n;at=a}
+    return`<div class="r ${k||''}"><div><span>${esc(l)}</span><span>${rp(n)}</span></div><div class="t"><i style="left:${(a-lo)/W*100}%;width:${(b-a)/W*100}%"></i></div></div>`}).join('');
+  $('pmin').textContent=c.min===null?'-':rp(c.min);$('psug').textContent=c.sug===null?'-':rp(c.sug);$('psay').textContent=c.sug===null?'Persen biaya dan target melebihi harga':`Supaya untung ${c.t}%`;
+}
+function changed(){undo=null;$('wipe').textContent='Kosongkan angka'}
+const redo=id=>{changed();form();$(id)?.focus()};
+// Paket yang dipasang ke form booking. Semua cuma di memori halaman.
+let packs=[],books=[],pid=0,sent=false;
+const live=()=>packs.find(p=>p.id===D().pid);
+function putUI(){
+  $('put').textContent=live()?'Perbarui di form booking':'Pasang di form booking';
+  $('cnt').textContent=packs.length?` (${packs.length})`:'';
+  $('packs').innerHTML=packs.length?`<h2>Paket di form booking</h2>${packs.map(p=>`<div class="pk"><div><b>${esc(p.name)}</b><br><span class="mut">${rp(p.price)}, untung ${rp(p.net)}</span></div><div><button type="button" data-pe="${p.id}">Ubah</button> <button type="button" data-px="${p.id}">Lepas</button></div></div>`).join('')}<button type="button" id="pn">Hitung paket lain</button>`:'';
+}
+function put(){
+  const d=D(),c=calc(d),name=d.name.trim();
+  if(!name||!c.price){$('puts').textContent=`Isi ${[!name&&'nama paket',!c.price&&'harga jual'].filter(Boolean).join(' dan ')} dulu.`;$(!name?'name':'price').focus();return false}
+  let p=live();const fresh=!p;if(fresh){p={id:++pid};packs.push(p);d.pid=p.id}
+  Object.assign(p,{name,desc:d.desc.trim(),price:c.price,net:c.net,kind:S.kind,d:copy(d)});
+  putUI();$('puts').textContent=fresh?`${name} sudah tampil di form booking.`:`${name} sudah diperbarui.`;return true;
+}
+const today=()=>{const t=new Date();return[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-')};
+const tgl=x=>{const[y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+function bookUI(){
+  $('bform').innerHTML=sent?`<h2>Terima kasih, booking kamu sudah masuk</h2><p>Kami akan menghubungi kamu lewat WhatsApp.</p><button type="button" id="again">Isi booking lagi</button>`
+  :!packs.length?`<h2>Belum ada paket</h2><p>Pasang paket yang sudah kamu hitung supaya klien bisa memilihnya.</p><button type="button" class="send" id="quick">Pasang ${esc(D().name.trim()||'paket')}</button>`
+  :`<h2>Booking tanggal acaramu</h2>
+<label for="bn">Nama<span class="f"><input id="bn" maxlength="80"></span></label>
+<label for="bw">Nomor WhatsApp<span class="f"><input id="bw" inputmode="tel" maxlength="20" placeholder="08..."></span></label>
+<label for="bd">Tanggal acara<span class="f"><input id="bd" type="date" min="${today()}"></span></label>
+<label for="bl">Lokasi acara<span class="f"><input id="bl" maxlength="120"></span></label>
+<fieldset><legend>Pilih paket</legend>${packs.map(p=>`<label class="opt" for="bp-${p.id}"><input type="radio" name="bp" id="bp-${p.id}" value="${p.id}"><span><b>${esc(p.name)}</b>${p.desc?`<span class="mut">${esc(p.desc)}</span>`:''}<span>${rp(p.price)}</span></span></label>`).join('')}</fieldset>
+<p class="warn" id="berr" role="alert"></p><button class="send">Kirim booking</button>`;
+  const om=add(books.map(b=>b.price)),un=add(books.map(b=>b.net));
+  $('inbox').innerHTML=books.length?`<div class="tots"><div>Total harga<b>${rp(om)}</b></div><div>Perkiraan untung<b>${rp(un)}</b></div></div>`+books.map(b=>`<div class="bk"><b>${esc(b.name)}</b><span>${esc(tgl(b.date))}</span><span class="mut">${esc(b.place)}, WhatsApp ${esc(b.wa)}</span><div><span>${esc(b.pack)}</span><span>${rp(b.price)}</span></div><div class="hot"><span>Perkiraan untung</span><span>${rp(b.net)}</span></div></div>`).join(''):`<div class="empty" style="margin-top:14px">Belum ada booking. Begitu form dikirim, datanya muncul di sini lengkap dengan perkiraan untungnya.</div>`;
+}
+function view(x){
+  $('calc').hidden=x!=='calc';$('book').hidden=x!=='book';$('mini').hidden=x!=='calc';
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.view===x?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(x==='book'){sent=false;bookUI()}scrollTo(0,0);
+}
+$('bform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const g=i=>$(i).value.trim(),pick=document.querySelector('[name=bp]:checked'),miss=[];
+  if(!g('bn'))miss.push(['nama','bn']);if(g('bw').replace(/\D/g,'').length<9)miss.push(['nomor WhatsApp','bw']);
+  if(!g('bd')||g('bd')<today())miss.push(['tanggal acara','bd']);if(!g('bl'))miss.push(['lokasi','bl']);if(!pick)miss.push(['paket','bp-'+packs[0].id]);
+  if(miss.length){$('berr').textContent=`Lengkapi dulu: ${miss.map(m=>m[0]).join(', ')}.`;$(miss[0][1]).focus();return}
+  const p=packs.find(p=>p.id===+pick.value);
+  books.unshift({name:g('bn'),wa:g('bw'),date:g('bd'),place:g('bl'),pack:p.name,price:p.price,net:p.net});
+  sent=true;bookUI();$('again').focus();
+});
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('input',e=>{
+  const el=e.target,q=el.dataset;let x=el.value;
+  if(q.u){
+    const[i,k]=q.u.split('-'),row=D().g[i][1][k],pr=v(D().price),old=amt(row,pr);
+    row[1]=!old?'':x==='p'?(pr?Math.round(old/pr*1e4)/100:''):Math.round(old);row[2]=x==='p'?'p':'';
+    redo(el.id);return;
+  }
+  if('pc' in q){
+    x=x.replace(/\./g,',').replace(/[^\d,]/g,'').replace(/^(\d{0,3}(?:,\d{0,2})?).*/,'$1');
+    if(parseFloat(x.replace(',','.'))>100)x='100';
+    if(el.value!==x)el.value=x;
+    x=x===''||x===','?'':parseFloat(x.replace(',','.'));if(Number.isNaN(x))x='';
+  }else if(!('text' in q)){
+    const left=x.slice(0,el.selectionStart).replace(/\D/g,'').length;
+    x=x.replace(/\D/g,'').slice(0,12);x=x===''?'':Number(x);
+    el.value=show(x);
+    let i=0,n=0;while(n<left&&i<el.value.length){if(/\d/.test(el.value[i]))n++;i++}
+    el.setSelectionRange(i,i);
+  }
+  if(q.g){const g=D().g[q.g];if(q.r)g[1][q.r][q.c]=x;else g[0]=x}
+  else{const p=q.p.split('-');if(p.length===1)D()[p[0]]=x;else D()[p[0]][p[1]][p[2]]=x}
+  changed();out();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const q=b.dataset,g=D().g;
+  if(q.view)return view(q.view);
+  if(b.id==='put')return put();
+  if(b.id==='quick'){if(put())bookUI();else{const m=$('puts').textContent;view('calc');$('puts').textContent=m;$(D().name.trim()?'price':'name').focus()}return}
+  if(b.id==='again'){sent=false;bookUI();$('bn').focus();return}
+  if(q.pe){const p=packs.find(p=>p.id===+q.pe);S.kind=p.kind;S.d[p.kind]=copy(p.d);$('puts').textContent='';changed();form();$('name').focus();return}
+  if(q.px){packs=packs.filter(p=>p.id!==+q.px);$('puts').textContent='';putUI();$('put').focus();return}
+  if(b.id==='pn'){S.kind='own';S.d.own=copy(PRE.own);$('puts').textContent='';changed();form();$('name').focus();return}
+  if(q.kind){S.kind=q.kind;$('puts').textContent='';changed();form();document.querySelector(`[data-kind=${q.kind}]`).focus()}
+  else if(q.mode){S.mode=q.mode;form();document.querySelector(`[data-mode=${q.mode}]`).focus()}
+  else if(q.det){S.mode='d';form();$('g-'+q.det).closest('section').scrollIntoView({block:'center'});$('g-'+q.det).focus({preventScroll:true})}
+  else if(b.id==='ag'){g.push(['',[['','']]]);redo('g-'+(g.length-1))}
+  else if(q.ar){g[q.ar][1].push(['','']);redo(`g-${q.ar}-${g[q.ar][1].length-1}-0`)}
+  else if(q.ask){
+    const a=[...ASK,...ASKM].find(a=>a[0]===q.ask),n=a[2]?'Komisi':a[0]==='Editor'?'Editor':'Operasional';
+    let i=g.findIndex(x=>x[0].trim().toLowerCase()===n.toLowerCase());if(i<0){g.push([n,[]]);i=g.length-1}
+    g[i][1].push([a[0],'',a[2]||'']);redo(`g-${i}-${g[i][1].length-1}-1`)}
+  else if(q.dr){const[i,k]=q.dr.split('-');g[i][1].splice(+k,1);redo('g-'+i)}
+  else if(q.dg){g.splice(+q.dg,1);redo('ag')}
+  else if(q.add){const a=D()[q.add];a.push(q.add==='month'?['','']:['','','']);redo(`${q.add}-${a.length-1}-0`)}
+  else if(q.del){const[k,i]=q.del.split('-');D()[k].splice(+i,1);changed();form();document.querySelector(`[data-add=${k}]`).focus()}
+});
+$('wipe').onclick=()=>{
+  if(undo){S.d[S.kind]=undo;undo=null;$('wipe').textContent='Kosongkan angka'}
+  else{const d=D();undo=copy(d);for(const k of['price','hours','rate','jobs'])d[k]='';d.g.forEach(g=>g[1].forEach(r=>r[1]=''));for(const a of[d.mat,d.tools,d.month])a.forEach(r=>{for(let i=1;i<r.length;i++)r[i]=''});$('wipe').textContent='Kembalikan angka'}
+  form();
+};
+$('copy').onclick=async()=>{
+  const d=D(),c=calc(d);
+  const t=[`*${d.name||'Paket'}*`,`Harga jual: ${rp(c.price)}`,...(S.mode!=='d'?['',...d.g.filter(g=>gsum(g,c.price)).map(g=>`- ${gname(g,d.g.indexOf(g))}${g[1].length===1&&g[1][0][2]==='p'?` (${show(g[1][0][1])}%)`:''}: ${rp(gsum(g,c.price))}`)]:d.g.filter(g=>gsum(g,c.price)).flatMap(g=>['',`${gname(g,d.g.indexOf(g))}: ${rp(gsum(g,c.price))}`,...g[1].filter(r=>v(r[1])).map(r=>`- ${r[0]||'Biaya'}${r[2]==='p'?` (${show(r[1])}%)`:''}: ${rp(amt(r,c.price))}`)])),'',...c.extra.map(e=>`${e[0]}: ${rp(e[1])}`),`Total pengeluaran: ${rp(c.total)}`,`Untung: ${rp(c.net)}`,`Harga minimal: ${c.min===null?'-':rp(c.min)}`,`Harga saran (untung ${c.t}%): ${c.sug===null?'-':rp(c.sug)}`].join('\n');
+  let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false}
+  $('copy').textContent=ok?'Tersalin':'Gagal menyalin, pakai screenshot';
+  setTimeout(()=>$('copy').textContent='Salin hasil',2200);
+};
+try{['cek-untung-v1','cek-untung-v2'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+form();
+}
+</script>
+</body>
+</html>
