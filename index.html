@@ -57,7 +57,7 @@ header{display:grid;gap:12px;margin-bottom:24px}
 <header>
 <h1>Paketmu untung berapa?</h1>
 <p>Tulis semua pengeluaran paketmu, untungnya langsung kelihatan. Bingung mulai dari mana? Lihat contohnya.</p>
-<p class="mut">Versi coba: isian hilang kalau halaman ditutup atau dimuat ulang.</p>
+<p class="mut">Versi coba: isian hilang kalau halaman ditutup atau dimuat ulang. Kami hanya menghitung jumlah pemakaian, isianmu tidak kami lihat.</p>
 <div class="seg" id="seg" role="group" aria-label="Mulai dari contoh"></div>
 </header>
 <div class="cols">
@@ -126,7 +126,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-size:14px;
 .bk div{display:flex;justify-content:space-between;gap:12px}.bk .hot{color:var(--hott);font-weight:600}
 .tots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}.tots b{display:block;font-size:clamp(20px,5.6vw,28px);font-weight:500;letter-spacing:-.02em}
 </style>
-<div class="bh"><h1>Form booking dari paketmu</h1><p>Paket yang sudah kamu hitung langsung muncul sebagai pilihan. Coba isi seolah-olah kamu kliennya.</p><p class="mut">Ini simulasi. Tidak ada yang dikirim atau disimpan, jadi pakai nama karangan saja.</p></div>
+<div class="bh"><h1>Form booking dari paketmu</h1><p>Paket yang sudah kamu hitung langsung muncul sebagai pilihan. Coba isi seolah-olah kamu kliennya.</p><p class="mut">Ini simulasi. Isianmu tidak dikirim atau disimpan, jadi pakai nama karangan saja.</p></div>
 <div class="cols">
 <section aria-label="Tampilan klien"><p class="mut" style="margin-bottom:8px">Yang dilihat klien. Modal dan untungmu tidak ikut tampil.</p><form class="phone" id="bform" autocomplete="off" novalidate></form></section>
 <section aria-label="Tampilan vendor"><h2>Booking masuk</h2><p class="mut">Yang dilihat kamu sebagai vendor.</p><div id="inbox"></div></section>
@@ -231,6 +231,9 @@ function out(){
 }
 function changed(){undo=null;$('wipe').textContent='Kosongkan angka'}
 const redo=id=>{changed();form();$(id)?.focus()};
+// Penghitung pemakaian: hanya nama langkah, tanpa isian. Tiap langkah sekali per kunjungan.
+const done={};
+const step=n=>{if(done[n]||location.protocol==='file:'&&!window.TEST)return;done[n]=1;try{history.pushState(null,'','/langkah-'+n)}catch(e){}};
 // Paket yang dipasang ke form booking. Semua cuma di memori halaman.
 let packs=[],books=[],pid=0,sent=false;
 const live=()=>packs.find(p=>p.id===D().pid);
@@ -244,6 +247,7 @@ function put(){
   if(!name||!c.price){$('puts').textContent=`Isi ${[!name&&'nama paket',!c.price&&'harga jual'].filter(Boolean).join(' dan ')} dulu.`;$(!name?'name':'price').focus();return false}
   let p=live();const fresh=!p;if(fresh){p={id:++pid};packs.push(p);d.pid=p.id}
   Object.assign(p,{name,desc:d.desc.trim(),price:c.price,net:c.net,kind:S.kind,d:copy(d)});
+  step('pasang');
   putUI();$('puts').textContent=fresh?`${name} sudah tampil di form booking.`:`${name} sudah diperbarui.`;return true;
 }
 const today=()=>{const t=new Date();return[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-')};
@@ -274,7 +278,7 @@ $('bform').addEventListener('submit',e=>{
   if(miss.length){$('berr').textContent=`Lengkapi dulu: ${miss.map(m=>m[0]).join(', ')}.`;$(miss[0][1]).focus();return}
   const p=packs.find(p=>p.id===+pick.value);
   books.unshift({name:g('bn'),wa:g('bw'),date:g('bd'),place:g('bl'),pack:p.name,price:p.price,net:p.net});
-  sent=true;bookUI();$('again').focus();
+  step('booking');sent=true;bookUI();$('again').focus();
 });
 $('form').addEventListener('submit',e=>e.preventDefault());
 $('form').addEventListener('input',e=>{
@@ -299,6 +303,7 @@ $('form').addEventListener('input',e=>{
   if(q.g){const g=D().g[q.g];if(q.r)g[1][q.r][q.c]=x;else g[0]=x}
   else{const p=q.p.split('-');if(p.length===1)D()[p[0]]=x;else D()[p[0]][p[1]][p[2]]=x}
   changed();out();
+  if(S.kind==='own'&&v(D().price)&&calc(D()).total)step('isi');
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const q=b.dataset,g=D().g;
@@ -332,12 +337,13 @@ $('copy').onclick=async()=>{
   const d=D(),c=calc(d);
   const t=[`*${d.name||'Paket'}*`,`Harga jual: ${rp(c.price)}`,...(S.mode!=='d'?['',...d.g.filter(g=>gsum(g,c.price)).map(g=>`- ${gname(g,d.g.indexOf(g))}${g[1].length===1&&g[1][0][2]==='p'?` (${show(g[1][0][1])}%)`:''}: ${rp(gsum(g,c.price))}`)]:d.g.filter(g=>gsum(g,c.price)).flatMap(g=>['',`${gname(g,d.g.indexOf(g))}: ${rp(gsum(g,c.price))}`,...g[1].filter(r=>v(r[1])).map(r=>`- ${r[0]||'Biaya'}${r[2]==='p'?` (${show(r[1])}%)`:''}: ${rp(amt(r,c.price))}`)])),'',...c.extra.map(e=>`${e[0]}: ${rp(e[1])}`),`Total pengeluaran: ${rp(c.total)}`,`Untung: ${rp(c.net)}`,`Harga minimal: ${c.min===null?'-':rp(c.min)}`,`Harga saran (untung ${c.t}%): ${c.sug===null?'-':rp(c.sug)}`].join('\n');
   let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false}
-  $('copy').textContent=ok?'Tersalin':'Gagal menyalin, pakai screenshot';
+  step('salin');$('copy').textContent=ok?'Tersalin':'Gagal menyalin, pakai screenshot';
   setTimeout(()=>$('copy').textContent='Salin hasil',2200);
 };
 try{['cek-untung-v1','cek-untung-v2'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 form();
 }
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "98d3922a96144e278ed369c45d4aed4d"}'></script>
 </body>
 </html>
